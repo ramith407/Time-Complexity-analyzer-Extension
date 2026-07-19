@@ -1,7 +1,7 @@
 /**
  * server.js
  * ─────────────────────────────────────────────────────────────
- * Express server for the Big O Analyzer Chrome Extension.
+ * Express server for the AnalyzO Chrome Extension.
  * Analysis is 100% AI-powered via Gemini — no rule-based fallback.
  *
  * Routes
@@ -42,7 +42,7 @@ app.get('/health', (req, res) => {
   res.status(aiEnabled ? 200 : 503).json({
     status:    aiEnabled ? 'ok' : 'no_api_key',
     message:   aiEnabled
-      ? 'Big O Analyzer backend is running — Gemini AI enabled.'
+      ? 'AnalzyO backend is running — Gemini AI enabled.'
       : 'Gemini API key not configured. Add GEMINI_API_KEY to backend/.env.',
     aiEnabled,
   });
@@ -84,7 +84,7 @@ app.listen(PORT, () => {
     ? '✅ Gemini AI ENABLED'
     : '❌ No API key — requests will fail';
   console.log('╔══════════════════════════════════════════════════╗');
-  console.log('║       Big O Analyzer Backend (AI-only mode)      ║');
+  console.log('║            AnalzyO Backend (AI-only mode)        ║');
   console.log(`║  http://localhost:${PORT}                            ║`);
   console.log('╠══════════════════════════════════════════════════╣');
   console.log(`║  ${aiStatus.padEnd(48)}║`);

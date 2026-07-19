@@ -1,27 +1,24 @@
 /**
  * popup.js
  * ─────────────────────────────────────────────────────────────
- * Drives the Big O Analyzer popup UI.
- * Analysis is 100% Gemini AI — no rule-based fallback.
- *
- * Responsibilities
- * ─────────────────
- * 1. On open: ping backend health, fetch selected text from page
- * 2. Populate code preview; enable Analyze button when there's code
- * 3. On "Analyze": POST code to backend, display results
- * 4. Render Chart.js complexity growth graph
+ * Drives the AnalzyO popup UI.
+ * Analysis is 100% Gemini AI — gemini-2.0-flash (fast).
  * ─────────────────────────────────────────────────────────────
  */
 
 const BACKEND_URL = 'http://localhost:3001';
 
 // ── DOM references ──────────────────────────────────────────
+const introBox       = document.getElementById('introBox');
+const codeHeader     = document.getElementById('codeHeader');
+const codeLang       = document.querySelector('.code-lang');   // language label
 const codePreview    = document.getElementById('codePreview');
 const charCount      = document.getElementById('charCount');
 const analyzeBtn     = document.getElementById('analyzeBtn');
-const btnLabel       = analyzeBtn.querySelector('.btn-label');
-const btnIcon        = analyzeBtn.querySelector('.btn-icon');
-const btnLoader      = document.getElementById('btnLoader');
+const btnLabel       = document.getElementById('btnLabelText');
+const btnSpinner     = document.getElementById('btnSpinner');
+const btnIconRight   = document.getElementById('btnIconRightEl');
+const progressBar    = document.getElementById('progressBar');
 const errorBanner    = document.getElementById('errorBanner');
 const errorText      = document.getElementById('errorText');
 const results        = document.getElementById('results');
@@ -33,14 +30,14 @@ const statusDot      = document.getElementById('statusDot');
 
 let chartInstance = null;
 
-// ── Chart.js color map ───────────────────────────────────────
+// ── Chart.js color map for Light Theme ───────────────────────
 const CURVE_COLORS = {
-  'O(1)':       { color: '#06b6d4', fill: 'rgba(6,182,212,0.08)'   },  // cyan
-  'O(log n)':   { color: '#22c55e', fill: 'rgba(34,197,94,0.08)'   },  // green
-  'O(n)':       { color: '#eab308', fill: 'rgba(234,179,8,0.08)'   },  // yellow
-  'O(n log n)': { color: '#f97316', fill: 'rgba(249,115,22,0.08)'  },  // orange
-  'O(n²)':      { color: '#ef4444', fill: 'rgba(239,68,68,0.08)'   },  // red
-  'O(2ⁿ)':      { color: '#7c3aed', fill: 'rgba(124,58,237,0.08)'  },  // purple
+  'O(1)':       { color: '#34A853', fill: 'rgba(52,168,83,0.1)'   },  // green
+  'O(log n)':   { color: '#FBBC05', fill: 'rgba(251,188,5,0.1)'   },  // yellow
+  'O(n)':       { color: '#EA4335', fill: 'rgba(234,67,53,0.1)'   },  // red
+  'O(n log n)': { color: '#0B57D0', fill: 'rgba(11,87,208,0.1)'   },  // blue (primary)
+  'O(n²)':      { color: '#9334E6', fill: 'rgba(147,52,230,0.1)'  },  // purple
+  'O(2ⁿ)':      { color: '#F4B400', fill: 'rgba(244,180,0,0.1)'   },  // orange
 };
 
 // ══════════════════════════════════════════════════════════════
@@ -49,6 +46,12 @@ const CURVE_COLORS = {
 async function init() {
   pingBackend();
   await loadSelectedText();
+
+  // Auto-analyze if code is present on load
+  const code = codePreview.value.trim();
+  if (code) {
+    analyzeBtn.click();
+  }
 }
 
 // ── Backend health check ────────────────────────────────────
@@ -59,7 +62,6 @@ async function pingBackend() {
     if (res.ok) {
       statusDot.classList.add('ok');
       statusDot.title = 'Backend running ✓ · Gemini AI enabled';
-      document.querySelector('.header-subtitle').textContent = 'COMPLEXITY INTELLIGENCE · AI';
     } else {
       statusDot.classList.add('fail');
       statusDot.title = data.message || 'Backend error';
@@ -90,17 +92,36 @@ async function loadSelectedText() {
 // ── Set code preview and update button state ─────────────────
 function setCode(text) {
   codePreview.value = text;
-  updateCharCount(text);
-  analyzeBtn.disabled = text.trim().length === 0;
+  handleCodeChange(text);
 }
 
 function updateCharCount(text) {
-  charCount.textContent = `${text.length} char${text.length !== 1 ? 's' : ''}`;
+  charCount.textContent = `${text.length}`;
+}
+
+function handleCodeChange(text) {
+  const hasText = text.trim().length > 0;
+  updateCharCount(text);
+
+  analyzeBtn.disabled = !hasText;
+
+  if (hasText) {
+    codePreview.classList.add('has-code');
+    introBox.hidden = true;
+    codeHeader.hidden = false;
+  } else {
+    codePreview.classList.remove('has-code');
+    introBox.hidden = false;
+    codeHeader.hidden = true;
+    // Reset language label when code is cleared
+    if (codeLang) codeLang.textContent = '—';
+  }
 }
 
 codePreview.addEventListener('input', () => {
-  updateCharCount(codePreview.value);
-  analyzeBtn.disabled = codePreview.value.trim().length === 0;
+  handleCodeChange(codePreview.value);
+  if (codeLang) codeLang.textContent = '—'; // Reset to neutral since code changed
+  hideResults(); // Hide outdated results on input
 });
 
 // ══════════════════════════════════════════════════════════════
@@ -128,6 +149,12 @@ analyzeBtn.addEventListener('click', async () => {
     }
 
     const data = await res.json();
+
+    // Update the language label with the AI-detected language
+    if (codeLang && data.language) {
+      codeLang.textContent = data.language.toUpperCase();
+    }
+
     renderResults(data);
 
   } catch (err) {
@@ -148,113 +175,144 @@ function renderResults(data) {
   timeEl.textContent        = data.timeComplexity  || '—';
   spaceEl.textContent       = data.spaceComplexity || '—';
   explanationEl.textContent = data.explanation     || '—';
-  suggestionsEl.textContent = data.suggestions     || '—';
+  suggestionsEl.innerHTML   = data.suggestions ? data.suggestions.replace(/\n/g, '<br>') : '—';
 
   if (data.graphData) renderChart(data.graphData, data.timeComplexity);
 
   results.hidden = false;
-  results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  results.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ══════════════════════════════════════════════════════════════
 // 4. CHART.JS GRAPH
 // ══════════════════════════════════════════════════════════════
+
+// ── Closest complexity mapper for graph display ────────────────
+function getClosestComplexityKey(c) {
+  if (!c) return 'O(n)';
+  const normalized = c.trim().toLowerCase();
+  if (normalized.includes('1')) return 'O(1)';
+  if (normalized.includes('log') && !normalized.includes('n log')) return 'O(log n)';
+  if (normalized.includes('n log') || normalized.includes('nlog')) return 'O(n log n)';
+  if (normalized.includes('²') || normalized.includes('2') || normalized.includes('n^2')) return 'O(n²)';
+  if (normalized.includes('ⁿ') || normalized.includes('^n') || normalized.includes('2^') || normalized.includes('n!')) return 'O(2ⁿ)';
+  return 'O(n)';
+}
+
+// ── Math function curves for standard scale plotting ──────────
+const N_POINTS = 50;
+const X_VALUES = Array.from({ length: N_POINTS + 1 }, (_, i) => i);
+
+const MATH_CURVES = {
+  'O(1)':       (x) => 8,
+  'O(log n)':   (x) => 2 + 15 * Math.log2(x + 1) / Math.log2(N_POINTS + 1),
+  'O(n)':       (x) => 1.2 * x,
+  'O(n log n)': (x) => 1.2 * x * Math.log2(x + 2) / Math.log2(N_POINTS + 2),
+  'O(n²)':      (x) => 100 * Math.pow(x / N_POINTS, 2),
+  'O(2ⁿ)':      (x) => 100 * (Math.pow(1.15, x) - 1) / (Math.pow(1.15, N_POINTS) - 1),
+};
+
 function renderChart(graphData, detectedComplexity) {
   const ctx = document.getElementById('complexityChart').getContext('2d');
+  const titleEl = document.getElementById('graphComplexityTitle');
+
+  if (titleEl) {
+    titleEl.textContent = detectedComplexity || '—';
+  }
 
   if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
 
-  const datasets = graphData.datasets.map((ds) => {
-    const palette   = CURVE_COLORS[ds.label] || { color: '#8b949e', fill: 'rgba(139,148,158,0.05)' };
-    const isDetected = ds.label === detectedComplexity;
+  const targetKey = getClosestComplexityKey(detectedComplexity);
+  const datasets = [];
 
-    return {
-      label:           ds.label,
-      data:            ds.values,
-      borderColor:     palette.color,
-      backgroundColor: palette.fill,
-      borderWidth:     isDetected ? 3 : 1.5,
-      pointRadius:     isDetected ? 4 : 2,
-      pointHoverRadius: isDetected ? 6 : 4,
-      tension:         0.4,
-      fill:            false,
-      borderDash:      isDetected ? [] : [4, 4],
-    };
+  Object.entries(MATH_CURVES).forEach(([label, fn]) => {
+    const isDetected = label === targetKey;
+    const values = X_VALUES.map(x => fn(x));
+
+    if (isDetected) {
+      // Glowing line effect:
+      // 1. Semi-transparent thick background line (glow)
+      datasets.push({
+        label: `${label} (glow)`,
+        data: values,
+        borderColor: 'rgba(11, 87, 208, 0.18)',
+        borderWidth: 10,
+        pointRadius: 0,
+        tension: 0.3,
+        fill: false,
+        order: 1
+      });
+
+      // 2. Main sharp blue line
+      datasets.push({
+        label,
+        data: values,
+        borderColor: '#0B57D0',
+        borderWidth: 3.5,
+        pointRadius: 0,
+        tension: 0.3,
+        fill: false,
+        order: 0
+      });
+    } else {
+      // Muted background curves
+      datasets.push({
+        label,
+        data: values,
+        borderColor: '#E2E8F0', // light gray
+        borderWidth: 1.5,
+        pointRadius: 0,
+        tension: 0.3,
+        fill: false,
+        order: 2
+      });
+    }
   });
 
   chartInstance = new Chart(ctx, {
     type: 'line',
-    data: { labels: graphData.labels, datasets },
+    data: { 
+      labels: X_VALUES, 
+      datasets 
+    },
     options: {
       responsive:          true,
       maintainAspectRatio: false,
-      interaction:         { mode: 'index', intersect: false },
+      animation: {
+        duration: 1000,
+        easing: 'easeOutQuart'
+      },
+      interaction:         { mode: 'none' },
       plugins: {
-        legend: {
-          display:  true,
-          position: 'top',
-          labels: {
-            color:         '#8b949e',
-            font:          { family: 'Inter', size: 10 },
-            boxWidth:      20,
-            padding:       8,
-            usePointStyle: true,
-            pointStyle:    'line',
-          },
-        },
-        tooltip: {
-          backgroundColor: '#1c2230',
-          titleColor:      '#e6edf3',
-          bodyColor:       '#8b949e',
-          borderColor:     '#21293a',
-          borderWidth:     1,
-          padding:         10,
-          callbacks: {
-            label: (context) => {
-              const val   = context.parsed.y;
-              const label = context.dataset.label;
-              return `  ${label}: ${formatNumber(val)}`;
-            },
-          },
-        },
+        legend: { display: false },
+        tooltip: { enabled: false }
       },
       scales: {
-        x: {
-          ticks: { color: '#8b949e', font: { family: 'Inter', size: 10 } },
-          grid:  { color: '#21293a' },
-        },
-        y: {
-          ticks: {
-            color:    '#8b949e',
-            font:     { family: 'Inter', size: 10 },
-            callback: (v) => formatNumber(v),
-            maxTicksLimit: 6,
-          },
-          grid: { color: '#21293a' },
-          // Logarithmic scale keeps all 6 curves readable simultaneously
-          type: 'logarithmic',
-          min:  0.5,
-        },
-      },
-    },
+        x: { display: false },
+        y: { 
+          display: false,
+          min: 0,
+          max: 105
+        }
+      }
+    }
   });
-}
-
-function formatNumber(n) {
-  if (n >= 1e8) return '100M+';
-  if (n >= 1e6) return (n / 1e6).toFixed(0) + 'M';
-  if (n >= 1e3) return (n / 1e3).toFixed(0) + 'K';
-  return n.toFixed(n < 10 ? 1 : 0);
 }
 
 // ══════════════════════════════════════════════════════════════
 // HELPERS
 // ══════════════════════════════════════════════════════════════
 function setLoading(on) {
-  analyzeBtn.disabled    = on;
-  btnLabel.style.opacity = on ? '0' : '1';
-  btnIcon.hidden         = on;
-  btnLoader.hidden       = !on;
+  analyzeBtn.disabled = on;
+  if (on) {
+    btnLabel.textContent = 'Analyzing Code...';
+    if (btnIconRight) btnIconRight.hidden = true;
+    progressBar.hidden = false;
+  } else {
+    btnLabel.textContent = 'ANALYZE';
+    if (btnIconRight) btnIconRight.hidden = false;
+    progressBar.hidden = true;
+  }
 }
 
 function showError(msg) {

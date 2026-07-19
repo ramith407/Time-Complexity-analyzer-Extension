@@ -3,128 +3,133 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Big O Analyzer</title>
+  <title>AnalzyO</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- ══════════════ HEADER ══════════════ -->
+  <!-- HEADER -->
   <header class="header">
-    <div class="header-icon">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-      </svg>
+    <div class="header-left">
+      <div class="header-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+          <rect x="3" y="14" width="5" height="7" rx="1"/>
+          <rect x="10" y="8" width="5" height="13" rx="1"/>
+          <rect x="17" y="3" width="5" height="18" rx="1"/>
+        </svg>
+      </div>
+      <h1 class="header-title">AnalzyO</h1>
     </div>
-    <div class="header-text">
-      <h1 class="header-title">Big O Analyzer</h1>
-      <p class="header-subtitle">Complexity Intelligence</p>
+    <div class="header-right">
+      <div id="statusDot" class="status-dot"></div>
+      <!-- In the mockups, there are sometimes history/settings icons, we keep it simple -->
     </div>
-    <div id="statusDot" class="status-dot" title="Backend status"></div>
   </header>
 
-  <!-- ══════════════ CODE PREVIEW ══════════════ -->
-  <section class="section">
-    <label class="section-label">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-      Selected Code
-    </label>
-    <div class="code-preview-wrapper">
-      <textarea
-        id="codePreview"
-        class="code-preview"
-        placeholder="Highlight code on any webpage, then open this popup…"
-        rows="6"
-        spellcheck="false"
-        autocorrect="off"
-      ></textarea>
-      <div id="charCount" class="char-count">0 chars</div>
+  <div class="content-wrapper">
+    <!-- EMPTY STATE INTRO -->
+    <div id="introBox" class="intro-box">
+      <h2 class="intro-title">Algorithm Analysis</h2>
+      <p class="intro-text">Paste your function below to calculate time and space complexity.</p>
     </div>
-  </section>
 
-  <!-- ══════════════ ANALYZE BUTTON ══════════════ -->
-  <div class="btn-wrapper">
-    <button id="analyzeBtn" class="btn-analyze" disabled>
-      <span class="btn-icon">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-      </span>
-      <span class="btn-label">Analyze Code</span>
-      <span class="btn-loader" id="btnLoader" hidden>
-        <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" opacity=".2"/>
-          <path d="M21 12a9 9 0 0 1-9 9"/>
-        </svg>
-      </span>
-    </button>
+    <!-- CODE SECTION -->
+    <section class="code-section">
+      <div class="code-header" id="codeHeader" hidden>
+        <span class="code-label">SOURCE SNIPPET</span>
+        <span class="code-lang">—</span>
+      </div>
+      <div class="code-preview-wrapper">
+        <textarea
+          id="codePreview"
+          class="code-preview"
+          placeholder="Paste or select code..."
+          rows="8"
+          spellcheck="false"
+          autocorrect="off"
+        ></textarea>
+        <div id="charCount" class="char-count">0</div>
+      </div>
+    </section>
+
+    <!-- ANALYZE BUTTON -->
+    <div class="btn-wrapper">
+      <button id="analyzeBtn" class="btn-analyze" disabled>
+        <span class="btn-spinner" id="btnSpinner" hidden>
+          <svg class="spin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" opacity=".25"/><path d="M21 12a9 9 0 0 1-9 9"/>
+          </svg>
+        </span>
+        <span class="btn-label" id="btnLabelText">ANALYZE</span>
+        <span class="btn-icon-right" id="btnIconRightEl">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+        </span>
+      </button>
+      <div id="progressBar" class="progress-bar" hidden>
+        <div class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- ERROR BANNER -->
+    <div id="errorBanner" class="error-banner" hidden>
+      <span id="errorText"></span>
+    </div>
+
+    <!-- RESULTS -->
+    <section id="results" class="results" hidden>
+      <div class="badges-row">
+        <div class="badge">
+          <div class="badge-header">TIME</div>
+          <div class="badge-value time-value" id="timeComplexity">O(n)</div>
+        </div>
+        <div class="badge">
+          <div class="badge-header">SPACE</div>
+          <div class="badge-value space-value" id="spaceComplexity">O(1)</div>
+        </div>
+      </div>
+
+      <!-- Explanation Card -->
+      <div class="card">
+        <div class="card-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          Explanation
+        </div>
+        <div class="card-body" id="explanation">—</div>
+      </div>
+
+      <!-- Suggestions Card -->
+      <div class="card">
+        <div class="card-header suggestions-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M5 5l1.5 1.5"/><path d="M17.5 17.5L19 19"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M5 19l1.5-1.5"/><path d="M17.5 6.5L19 5"/></svg>
+          Suggestions
+        </div>
+        <div class="card-body" id="suggestions">—</div>
+      </div>
+
+      <!-- Graph Card -->
+      <div class="card card-graph">
+        <div class="card-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Complexity Growth Curve
+        </div>
+        <div class="graph-complexity-title" id="graphComplexityTitle">—</div>
+        <div class="chart-container">
+          <canvas id="complexityChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <footer class="footer">
+        POWERED BY GEMINI AI
+      </footer>
+    </section>
   </div>
 
-  <!-- ══════════════ ERROR BANNER ══════════════ -->
-  <div id="errorBanner" class="error-banner" hidden>
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    <span id="errorText"></span>
-  </div>
-
-  <!-- ══════════════ RESULTS ══════════════ -->
-  <section id="results" class="results" hidden>
-
-    <div class="badges-row">
-      <div class="badge badge-time">
-        <div class="badge-header">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          Time Complexity
-        </div>
-        <div class="badge-value" id="timeComplexity">—</div>
-      </div>
-      <div class="badge badge-space">
-        <div class="badge-header">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-          Space Complexity
-        </div>
-        <div class="badge-value" id="spaceComplexity">—</div>
-      </div>
-    </div>
-
-    <!-- Explanation Card -->
-    <div class="card">
-      <div class="card-header">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        Explanation
-      </div>
-      <div class="card-body" id="explanation">—</div>
-    </div>
-
-    <!-- Suggestions Card -->
-    <div class="card card-suggestions">
-      <div class="card-header">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        Optimization Suggestions
-      </div>
-      <div class="card-body" id="suggestions">—</div>
-    </div>
-
-    <!-- Graph Card -->
-    <div class="card card-graph">
-      <div class="card-header">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        Complexity Growth Curve
-      </div>
-      <div class="chart-container">
-        <canvas id="complexityChart"></canvas>
-      </div>
-      <div class="chart-note">Operations vs input size n</div>
-    </div>
-
-  </section>
-
-  <!-- ══════════════ FOOTER ══════════════ -->
-  <footer class="footer">
-    Built for DSA learners &nbsp;•&nbsp; Backend on <code>localhost:3001</code>
-  </footer>
-
-  <!-- Chart.js bundled locally — CDN not allowed in MV3 CSP -->
+  <!-- Chart.js bundled locally -->
   <script src="chart.min.js"></script>
   <script src="popup.js"></script>
 </body>
